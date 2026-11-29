@@ -1,0 +1,6 @@
+{
+  "name": "Third-Person 3D Starter",
+  "description": "Fundação técnica inicial de jogo 3D em terceira pessoa com Three.js, Rapier3D e JavaScript ES Modules.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
