@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-const MIXAMO_PREFIX_RE = /^mixamorig\d*_/;
+const MIXAMO_PREFIX_RE = /^mixamorig\d*_?/;
 
 interface RigSnapshot {
   byName: Map<string, THREE.Object3D>;
@@ -88,8 +88,18 @@ function computeLocalWithWorldDelta(
   return out.copy(lq).multiply(invW).multiply(worldDeltaQ).multiply(wq);
 }
 
+export interface SpinePitchAdjust {
+  spine?: number;
+  spine1?: number;
+  spine2?: number;
+}
+
 export interface RetargetMixamoOptions {
   stripRootXZ?: boolean;
+  armAdductRad?: number;
+  foreArmAbductRad?: number;
+  spinePitchRad?: SpinePitchAdjust;
+  closeFingerSpread?: boolean;
 }
 
 /**
@@ -116,6 +126,55 @@ export function retargetMixamoClip(
   const hipsYScale =
     sourceRestHipsY > 0.001 ? targetRestHips.y / sourceRestHipsY : 1;
 
+  const adductRad = options.armAdductRad ?? 0;
+  const adductQ =
+    adductRad !== 0
+      ? new THREE.Quaternion().setFromAxisAngle(
+          new THREE.Vector3(1, 0, 0),
+          adductRad
+        )
+      : null;
+  const foreArmRad = options.foreArmAbductRad ?? 0;
+  const foreArmQ =
+    foreArmRad !== 0
+      ? new THREE.Quaternion().setFromAxisAngle(
+          new THREE.Vector3(1, 0, 0),
+          foreArmRad
+        )
+      : null;
+  const spineQ = options.spinePitchRad?.spine
+    ? new THREE.Quaternion().setFromAxisAngle(
+        new THREE.Vector3(1, 0, 0),
+        options.spinePitchRad.spine
+      )
+    : null;
+  const spine1Q = options.spinePitchRad?.spine1
+    ? new THREE.Quaternion().setFromAxisAngle(
+        new THREE.Vector3(1, 0, 0),
+        options.spinePitchRad.spine1
+      )
+    : null;
+  const spine2Q = options.spinePitchRad?.spine2
+    ? new THREE.Quaternion().setFromAxisAngle(
+        new THREE.Vector3(1, 0, 0),
+        options.spinePitchRad.spine2
+      )
+    : null;
+  const zAxis = new THREE.Vector3(0, 0, 1);
+  const fingerSplayAdjust = options.closeFingerSpread
+    ? new Map<string, THREE.Quaternion>([
+        ['LeftHandIndex1', new THREE.Quaternion().setFromAxisAngle(zAxis, -0.2)],
+        ['LeftHandMiddle1', new THREE.Quaternion().setFromAxisAngle(zAxis, -0.03)],
+        ['LeftHandRing1', new THREE.Quaternion().setFromAxisAngle(zAxis, 0.09)],
+        ['LeftHandPinky1', new THREE.Quaternion().setFromAxisAngle(zAxis, 0.22)],
+        ['RightHandIndex1', new THREE.Quaternion().setFromAxisAngle(zAxis, 0.2)],
+        ['RightHandMiddle1', new THREE.Quaternion().setFromAxisAngle(zAxis, 0.03)],
+        ['RightHandRing1', new THREE.Quaternion().setFromAxisAngle(zAxis, -0.09)],
+        ['RightHandPinky1', new THREE.Quaternion().setFromAxisAngle(zAxis, -0.22)],
+      ])
+    : null;
+  const tmpQ = new THREE.Quaternion();
+
   const tracks: THREE.KeyframeTrack[] = [];
 
   for (const track of sourceClip.tracks) {
@@ -131,11 +190,46 @@ export function retargetMixamoClip(
     if (!targetBoneName) continue;
 
     if (property === 'quaternion') {
+      const values = Float32Array.from(track.values);
+      const fingerPreQ = fingerSplayAdjust?.get(normalizedKey) ?? null;
+      const adjustQ =
+        adductQ && (normalizedKey === 'LeftArm' || normalizedKey === 'RightArm')
+          ? adductQ
+          : foreArmQ &&
+              (normalizedKey === 'LeftForeArm' ||
+                normalizedKey === 'RightForeArm')
+            ? foreArmQ
+            : spineQ && normalizedKey === 'Spine'
+              ? spineQ
+              : spine1Q && normalizedKey === 'Spine1'
+                ? spine1Q
+                : spine2Q && normalizedKey === 'Spine2'
+                  ? spine2Q
+                  : null;
+      if (fingerPreQ) {
+        for (let i = 0; i < values.length; i += 4) {
+          tmpQ.set(values[i], values[i + 1], values[i + 2], values[i + 3]);
+          tmpQ.premultiply(fingerPreQ).normalize();
+          values[i] = tmpQ.x;
+          values[i + 1] = tmpQ.y;
+          values[i + 2] = tmpQ.z;
+          values[i + 3] = tmpQ.w;
+        }
+      } else if (adjustQ) {
+        for (let i = 0; i < values.length; i += 4) {
+          tmpQ.set(values[i], values[i + 1], values[i + 2], values[i + 3]);
+          tmpQ.multiply(adjustQ).normalize();
+          values[i] = tmpQ.x;
+          values[i + 1] = tmpQ.y;
+          values[i + 2] = tmpQ.z;
+          values[i + 3] = tmpQ.w;
+        }
+      }
       tracks.push(
         new THREE.QuaternionKeyframeTrack(
           `${targetBoneName}.quaternion`,
           Float32Array.from(track.times),
-          Float32Array.from(track.values)
+          values
         )
       );
     } else if (property === 'position' && normalizedKey === 'Hips') {
@@ -182,8 +276,47 @@ export function createMixamoIdleClip(
   }
   const hipsPosBuffer = new Float32Array(frameCount * 3);
 
-  const lArmBaseDrop = qWorld(0, 0, 1, -1.32);
-  const rArmBaseDrop = qWorld(0, 0, 1, 1.32);
+  const lArmBaseDrop = qWorld(0, 0, 1, -1.31);
+  const rArmBaseDrop = qWorld(0, 0, 1, 1.31);
+  const localXAxis = new THREE.Vector3(1, 0, 0);
+  const fingerLocalQ = new Map<string, THREE.Quaternion>();
+  const fingerBaseCurl: ReadonlyArray<[string, number]> = [
+    ['Index', 0.22],
+    ['Middle', 0.34],
+    ['Ring', 0.48],
+    ['Pinky', 0.62],
+  ];
+  const phalanxWeights: ReadonlyArray<[number, number]> = [
+    [1, 0.75],
+    [2, 1.15],
+    [3, 0.9],
+  ];
+  for (const side of ['Left', 'Right'] as const) {
+    for (const [finger, baseRad] of fingerBaseCurl) {
+      for (const [seg, mult] of phalanxWeights) {
+        fingerLocalQ.set(
+          `${side}Hand${finger}${seg}`,
+          new THREE.Quaternion().setFromAxisAngle(localXAxis, baseRad * mult)
+        );
+      }
+    }
+    const thumbRollSign = side === 'Left' ? -1 : 1;
+    fingerLocalQ.set(
+      `${side}HandThumb1`,
+      new THREE.Quaternion().setFromEuler(
+        new THREE.Euler(-0.18, 0, thumbRollSign * 0.38)
+      )
+    );
+    fingerLocalQ.set(
+      `${side}HandThumb2`,
+      new THREE.Quaternion().setFromAxisAngle(localXAxis, -0.02)
+    );
+    fingerLocalQ.set(
+      `${side}HandThumb3`,
+      new THREE.Quaternion().setFromAxisAngle(localXAxis, 0.02)
+    );
+  }
+
   const tmpDelta = new THREE.Quaternion();
   const tmpQ = new THREE.Quaternion();
   const tmpLocal = new THREE.Quaternion();
@@ -195,99 +328,124 @@ export function createMixamoIdleClip(
     const sway = Math.sin(phase);
     const slowLook = Math.sin(phase);
 
-    // Leve deslocamento de peso sobre a perna direita
-    hipsPosBuffer[i * 3] = restHips.x - 1.3 + 0.35 * sway;
+    // Leve deslocamento de peso sobre a perna direita com pernas mais juntas
+    hipsPosBuffer[i * 3] = restHips.x - 0.7 + 0.25 * sway;
     hipsPosBuffer[i * 3 + 1] = restHips.y - 1.1 + 0.35 * breath;
     hipsPosBuffer[i * 3 + 2] = restHips.z;
 
     for (const [key, bone] of snapshot.byName.entries()) {
+      const handLocalCurl = fingerLocalQ.get(key);
+      if (handLocalCurl) {
+        const restLocal = snapshot.restLocalQ.get(key);
+        if (restLocal) {
+          tmpLocal.copy(restLocal).multiply(handLocalCurl);
+        } else {
+          tmpLocal.copy(handLocalCurl);
+        }
+        const buf = boneBuffers.get(key)!;
+        buf[i * 4] = tmpLocal.x;
+        buf[i * 4 + 1] = tmpLocal.y;
+        buf[i * 4 + 2] = tmpLocal.z;
+        buf[i * 4 + 3] = tmpLocal.w;
+        void bone;
+        continue;
+      }
+
       tmpDelta.identity();
 
       switch (key) {
         case 'Hips':
           tmpDelta
-            .copy(qWorld(0, 1, 0, 0.045, tmpQ))
-            .multiply(qWorld(0, 0, 1, -0.028));
+            .copy(qWorld(0, 1, 0, 0.035, tmpQ))
+            .multiply(qWorld(0, 0, 1, -0.02));
           break;
         case 'Spine':
           tmpDelta
-            .copy(qWorld(0, 0, 1, 0.022, tmpQ))
-            .multiply(qWorld(1, 0, 0, 0.025));
+            .copy(qWorld(0, 0, 1, 0.014, tmpQ))
+            .multiply(qWorld(1, 0, 0, 0.012));
           break;
         case 'Spine1':
-          tmpDelta.copy(qWorld(1, 0, 0, 0.015 - 0.01 * breath));
+          tmpDelta.copy(qWorld(1, 0, 0, -0.002 - 0.005 * breath));
           break;
         case 'Spine2':
           tmpDelta
-            .copy(qWorld(0, 1, 0, -0.025, tmpQ))
-            .multiply(qWorld(1, 0, 0, -0.024 * breath));
+            .copy(qWorld(0, 1, 0, -0.02, tmpQ))
+            .multiply(qWorld(1, 0, 0, 0.006 - 0.01 * breath));
           break;
         case 'Neck':
-          tmpDelta.copy(qWorld(1, 0, 0, 0.025 + 0.012 * breath));
+          tmpDelta.copy(qWorld(1, 0, 0, 0.042 + 0.006 * breath));
           break;
         case 'Head':
           tmpDelta
-            .copy(qWorld(0, 1, 0, -0.03 + 0.045 * slowLook, tmpQ))
-            .multiply(qWorld(1, 0, 0, 0.018 + 0.012 * breath))
+            .copy(qWorld(0, 1, 0, -0.025 + 0.045 * slowLook, tmpQ))
+            .multiply(qWorld(1, 0, 0, 0.125 + 0.01 * breath))
             .multiply(qWorld(0, 0, 1, 0.016 * sway));
           break;
         case 'LeftShoulder':
-          tmpDelta.copy(qWorld(0, 0, 1, -0.07 + 0.018 * breath));
+          tmpDelta.copy(qWorld(0, 0, 1, -0.04 + 0.015 * breath));
           break;
         case 'RightShoulder':
-          tmpDelta.copy(qWorld(0, 0, 1, 0.07 - 0.018 * breath));
+          tmpDelta.copy(qWorld(0, 0, 1, 0.04 - 0.015 * breath));
           break;
         case 'LeftArm':
           tmpDelta
-            .copy(qWorld(1, 0, 0, -0.045 + 0.018 * breath, tmpQ))
-            .multiply(qWorld(0, 0, 1, 0.02 * breath))
+            .copy(qWorld(1, 0, 0, -0.025 + 0.012 * breath, tmpQ))
+            .multiply(qWorld(0, 0, 1, 0.012 * breath))
             .multiply(lArmBaseDrop);
           break;
         case 'RightArm':
           tmpDelta
-            .copy(qWorld(1, 0, 0, -0.03 + 0.018 * breath, tmpQ))
-            .multiply(qWorld(0, 0, 1, -0.02 * breath))
+            .copy(qWorld(1, 0, 0, -0.015 + 0.012 * breath, tmpQ))
+            .multiply(qWorld(0, 0, 1, -0.012 * breath))
             .multiply(rArmBaseDrop);
           break;
         case 'LeftForeArm':
           tmpDelta
-            .copy(qWorld(0, 1, 0, -0.14, tmpQ))
-            .multiply(qWorld(1, 0, 0, -0.28 - 0.03 * breath));
+            .copy(qWorld(0, 1, 0, -0.065 - 0.015 * breath, tmpQ))
+            .multiply(qWorld(1, 0, 0, 0.08));
           break;
         case 'RightForeArm':
           tmpDelta
-            .copy(qWorld(0, 1, 0, 0.14, tmpQ))
-            .multiply(qWorld(1, 0, 0, -0.24 - 0.03 * breath));
+            .copy(qWorld(0, 1, 0, 0.065 + 0.015 * breath, tmpQ))
+            .multiply(qWorld(1, 0, 0, 0.08));
           break;
         case 'LeftHand':
-          tmpDelta.copy(qWorld(0, 0, 1, -0.06));
+          tmpDelta
+            .copy(qWorld(0, 0, 1, -0.04, tmpQ))
+            .multiply(qWorld(1, 0, 0, 0.05));
           break;
         case 'RightHand':
-          tmpDelta.copy(qWorld(0, 0, 1, 0.06));
+          tmpDelta
+            .copy(qWorld(0, 0, 1, 0.04, tmpQ))
+            .multiply(qWorld(1, 0, 0, 0.05));
           break;
         case 'RightUpLeg':
           tmpDelta
-            .copy(qWorld(0, 1, 0, -0.06, tmpQ))
-            .multiply(qWorld(0, 0, 1, -0.025))
-            .multiply(qWorld(1, 0, 0, -0.025));
+            .copy(qWorld(0, 1, 0, -0.03, tmpQ))
+            .multiply(qWorld(0, 0, 1, 0.056))
+            .multiply(qWorld(1, 0, 0, -0.02));
           break;
         case 'RightLeg':
-          tmpDelta.copy(qWorld(1, 0, 0, 0.06));
+          tmpDelta.copy(qWorld(1, 0, 0, 0.055));
           break;
         case 'RightFoot':
-          tmpDelta.copy(qWorld(1, 0, 0, -0.035));
+          tmpDelta
+            .copy(qWorld(1, 0, 0, -0.035, tmpQ))
+            .multiply(qWorld(0, 0, 1, -0.042));
           break;
         case 'LeftUpLeg':
           tmpDelta
-            .copy(qWorld(0, 1, 0, 0.085, tmpQ))
-            .multiply(qWorld(0, 0, 1, 0.03))
-            .multiply(qWorld(1, 0, 0, -0.095));
+            .copy(qWorld(0, 1, 0, 0.045, tmpQ))
+            .multiply(qWorld(0, 0, 1, -0.06))
+            .multiply(qWorld(1, 0, 0, -0.08));
           break;
         case 'LeftLeg':
-          tmpDelta.copy(qWorld(1, 0, 0, 0.165));
+          tmpDelta.copy(qWorld(1, 0, 0, 0.145));
           break;
         case 'LeftFoot':
-          tmpDelta.copy(qWorld(1, 0, 0, -0.07));
+          tmpDelta
+            .copy(qWorld(1, 0, 0, -0.065, tmpQ))
+            .multiply(qWorld(0, 0, 1, 0.042));
           break;
         default:
           break;

@@ -1,9 +1,10 @@
 export const PLAYER_CONFIG = Object.freeze({
   modelUrl: `${import.meta.env.BASE_URL}models/Ch22_nonPBR.glb`,
   animationUrls: Object.freeze({
+    walk: `${import.meta.env.BASE_URL}models/Walking.glb`,
     run: `${import.meta.env.BASE_URL}models/Running.glb`,
   }),
-  spawnPosition: [0, 1.1, 0] as [number, number, number],
+  spawnPosition: [0, 1.0, 0] as [number, number, number],
   initialRotation: [0, Math.PI, 0] as [number, number, number],
   capsuleHalfHeight: 0.55,
   capsuleRadius: 0.3,
@@ -15,11 +16,7 @@ export const PLAYER_CONFIG = Object.freeze({
   animationFadeDuration: 0.16,
 });
 
-export const PLAYER_MODEL_Y_OFFSET = -(
-  PLAYER_CONFIG.capsuleHalfHeight +
-  PLAYER_CONFIG.capsuleRadius +
-  PLAYER_CONFIG.floatHeight
-);
+export const PLAYER_MODEL_Y_OFFSET = -1.0;
 
 export const ANIMATION_CLIP_MAP: Record<string, string> = Object.freeze({
   IDLE: 'Idle',
@@ -33,7 +30,7 @@ export const ANIMATION_CLIP_MAP: Record<string, string> = Object.freeze({
 
 export const ANIMATION_TIME_SCALE_MAP: Record<string, number> = Object.freeze({
   IDLE: 1,
-  WALK: 1.05,
+  WALK: 1,
   RUN: 1,
   JUMP_START: 1,
   JUMP_IDLE: 1,

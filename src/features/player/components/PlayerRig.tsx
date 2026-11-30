@@ -3,7 +3,9 @@ import { useFrame } from '@react-three/fiber';
 import {
   Ecctrl,
   EcctrlAnimationStateController,
+  type EcctrlAnimationStateContext,
   type EcctrlHandle,
+  resolveEcctrlAnimationState,
   useEcctrlAnimationStore,
 } from 'ecctrl';
 import {
@@ -11,7 +13,7 @@ import {
   type EcctrlCameraControlsHandle,
 } from 'ecctrl/camera';
 import { useButtonStore, useJoystickStore } from 'ecctrl/input';
-import { type RefObject, useRef } from 'react';
+import { type RefObject, useCallback, useRef } from 'react';
 import * as THREE from 'three';
 import { type ControlKey, VIRTUAL_BUTTON_IDS } from '@/config/controls.config';
 import { GAME_CONFIG } from '@/config/game.config';
@@ -50,6 +52,24 @@ export function PlayerRig({ playerPosRef, onTelemetry }: PlayerRigProps) {
   const fpsAccum = useRef(0);
   const fpsFrames = useRef(0);
   const currentFps = useRef(0);
+  const hasGroundedOnceRef = useRef(false);
+
+  const resolvePlayerAnimationState = useCallback(
+    (ctx: EcctrlAnimationStateContext) => {
+      if (!hasGroundedOnceRef.current) {
+        if (ctx.isOnGround) {
+          hasGroundedOnceRef.current = true;
+          if (!ctx.jumpActive) {
+            return ctx.isMoving ? (ctx.runActive ? 'RUN' : 'WALK') : 'IDLE';
+          }
+        } else if (!ctx.jumpActive) {
+          return ctx.isMoving ? (ctx.runActive ? 'RUN' : 'WALK') : 'IDLE';
+        }
+      }
+      return resolveEcctrlAnimationState(ctx);
+    },
+    []
+  );
 
   useFrame((_, rawDelta) => {
     const delta = Math.min(rawDelta, GAME_CONFIG.physics.maxDelta);
@@ -140,8 +160,6 @@ export function PlayerRig({ playerPosRef, onTelemetry }: PlayerRigProps) {
         smoothTime={GAME_CONFIG.camera.smoothTime}
       />
 
-      <EcctrlAnimationStateController ecctrl={ecctrlRef} />
-
       <Ecctrl
         ref={ecctrlRef}
         position={PLAYER_CONFIG.spawnPosition}
@@ -156,6 +174,11 @@ export function PlayerRig({ playerPosRef, onTelemetry }: PlayerRigProps) {
       >
         <CharacterModel yOffset={PLAYER_MODEL_Y_OFFSET} />
       </Ecctrl>
+
+      <EcctrlAnimationStateController
+        ecctrl={ecctrlRef}
+        resolver={resolvePlayerAnimationState}
+      />
     </>
   );
 }

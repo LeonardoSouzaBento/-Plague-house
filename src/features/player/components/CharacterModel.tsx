@@ -22,6 +22,9 @@ interface CharacterModelProps {
 export function CharacterModel({ yOffset }: CharacterModelProps) {
   const groupRef = useRef<THREE.Group>(null);
   const { scene } = useGLTF(PLAYER_CONFIG.modelUrl);
+  const { scene: walkScene, animations: walkAnimations } = useGLTF(
+    PLAYER_CONFIG.animationUrls.walk
+  );
   const { scene: runScene, animations: runAnimations } = useGLTF(
     PLAYER_CONFIG.animationUrls.run
   );
@@ -87,9 +90,22 @@ export function CharacterModel({ yOffset }: CharacterModelProps) {
 
   const clips = useMemo(() => {
     const idleClip = createMixamoIdleClip(clonedScene);
-    const walkClip = createMixamoWalkClip(clonedScene);
-    const rawRunClip = runAnimations[0];
+    const rawWalkClip = walkAnimations[0];
+    const walkClip = rawWalkClip
+      ? retargetMixamoClip(rawWalkClip, 'Walk', clonedScene, walkScene, {
+          stripRootXZ: true,
+          armAdductRad: 0.125,
+          foreArmAbductRad: -0.22,
+          spinePitchRad: {
+            spine: 0.005,
+            spine1: -0.035,
+            spine2: 0.045,
+          },
+          closeFingerSpread: true,
+        })
+      : createMixamoWalkClip(clonedScene);
 
+    const rawRunClip = runAnimations[0];
     if (!rawRunClip) {
       return [idleClip, walkClip];
     }
@@ -104,7 +120,7 @@ export function CharacterModel({ yOffset }: CharacterModelProps) {
     const jumpClip = createJumpPoseClipFromRun(runClip);
 
     return [idleClip, walkClip, runClip, jumpClip];
-  }, [clonedScene, runScene, runAnimations]);
+  }, [clonedScene, walkScene, walkAnimations, runScene, runAnimations]);
 
   const { actions } = useAnimations(clips, groupRef);
   const animationState = useEcctrlAnimationStore((s) => s.animationState);
@@ -143,4 +159,5 @@ export function CharacterModel({ yOffset }: CharacterModelProps) {
 }
 
 useGLTF.preload(PLAYER_CONFIG.modelUrl);
+useGLTF.preload(PLAYER_CONFIG.animationUrls.walk);
 useGLTF.preload(PLAYER_CONFIG.animationUrls.run);
