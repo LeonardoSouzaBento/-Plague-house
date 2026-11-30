@@ -4,6 +4,9 @@
   "version": "1.0.0",
   "description": "Projeto inicial de jogo 3D em terceira pessoa com JavaScript ES Modules, Three.js e Rapier Physics.",
   "type": "module",
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
     "build": "vite build",

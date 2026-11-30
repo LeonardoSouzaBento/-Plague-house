@@ -7,11 +7,12 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig(() => {
   return {
+    base: '/',
     plugins: [react()],
     assetsInclude: ['**/*.glb', '**/*.gltf'],
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(__dirname, 'src'),
       },
     },
     server: {
@@ -23,6 +24,29 @@ export default defineConfig(() => {
     },
     build: {
       target: 'es2022',
+      chunkSizeWarningLimit: 1200,
+      rollupOptions: {
+        input: {
+          main: path.resolve(__dirname, 'index.html'),
+          showcase: path.resolve(__dirname, 'showcase.html'),
+        },
+        output: {
+          manualChunks(id) {
+            if (id.includes('node_modules/three/')) {
+              return 'three-vendor';
+            }
+            if (id.includes('node_modules/@dimforge/rapier3d-compat')) {
+              return 'rapier-vendor';
+            }
+            if (
+              id.includes('node_modules/react/') ||
+              id.includes('node_modules/react-dom/')
+            ) {
+              return 'react-vendor';
+            }
+          },
+        },
+      },
     },
   };
 });

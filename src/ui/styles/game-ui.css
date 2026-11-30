@@ -1,0 +1,350 @@
+/* ==========================================================================
+   GAME UI LAYOUTS — Consome exclusivamente tokens do Design System (--ds-*)
+   ========================================================================== */
+
+.ds-scene-screen {
+  position: fixed;
+  inset: 0;
+  z-index: var(--ds-z-panel);
+  background-color: var(--ds-color-deep-black);
+  color: var(--ds-color-text-primary);
+  overflow-y: auto;
+  touch-action: pan-y;
+  padding:
+    calc(var(--ds-space-md) + env(safe-area-inset-top, 0px))
+    var(--ds-space-md)
+    calc(var(--ds-space-xl) + env(safe-area-inset-bottom, 0px));
+}
+
+.ds-scene-container {
+  max-width: 860px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-lg);
+}
+
+.ds-scene-container--narrow {
+  max-width: 640px;
+}
+
+.ds-scene-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ds-space-md);
+  padding-right: 64px;
+  padding-bottom: var(--ds-space-md);
+  border-bottom: 1px solid var(--ds-color-subtle-divider);
+}
+
+.ds-scene-header__meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-xxs);
+}
+
+.ds-scene-subtitle {
+  margin: 0;
+  font-size: var(--ds-text-xs);
+  color: var(--ds-color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Botão flutuante de menu no canto superior direito */
+.ds-menu-fab {
+  position: fixed;
+  top: calc(var(--ds-space-sm) + env(safe-area-inset-top, 0px));
+  right: calc(var(--ds-space-sm) + env(safe-area-inset-right, 0px));
+  z-index: var(--ds-z-modal);
+  background-color: var(--ds-color-hud-translucent);
+}
+
+.ds-drawer-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--ds-z-panel) + 5);
+  background-color: var(--ds-color-scrim);
+  animation: ds-fade-in var(--ds-transition-fast);
+}
+
+.ds-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: calc(var(--ds-z-panel) + 8);
+  width: min(328px, 86vw);
+  background-color: var(--ds-color-charcoal);
+  color: var(--ds-color-text-primary);
+  padding:
+    calc(76px + env(safe-area-inset-top, 0px))
+    var(--ds-space-md)
+    calc(var(--ds-space-lg) + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-xs);
+  transform: translateX(105%);
+  transition: transform var(--ds-transition-normal);
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+
+.ds-drawer.is-open {
+  transform: translateX(0);
+}
+
+.ds-drawer__heading {
+  padding: 0 var(--ds-space-xs) var(--ds-space-xxs);
+}
+
+.ds-drawer__item {
+  width: 100%;
+  min-height: 56px;
+  padding: var(--ds-space-sm) var(--ds-space-md);
+  border: 0;
+  border-radius: var(--ds-radius-xs);
+  background-color: var(--ds-color-surface);
+  color: var(--ds-color-text-primary);
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-space-sm);
+  touch-action: manipulation;
+  transition:
+    background-color var(--ds-transition-fast),
+    color var(--ds-transition-fast);
+}
+
+@media (hover: hover) {
+  .ds-drawer__item:hover {
+    background-color: var(--ds-color-secondary-gray);
+  }
+}
+
+.ds-drawer__item:focus-visible {
+  outline: 2px solid var(--ds-color-amber);
+  outline-offset: 2px;
+}
+
+.ds-drawer__item.is-active {
+  background-color: var(--ds-color-amber-soft);
+  box-shadow: inset 3px 0 0 var(--ds-color-amber);
+}
+
+.ds-drawer__item-title {
+  font-size: var(--ds-text-sm);
+  font-weight: var(--ds-weight-semibold);
+  letter-spacing: var(--ds-tracking-wide);
+  text-transform: uppercase;
+  color: var(--ds-color-text-primary);
+}
+
+.ds-drawer__item.is-active .ds-drawer__item-title {
+  color: var(--ds-color-amber);
+}
+
+.ds-drawer__item-sub {
+  font-size: var(--ds-text-xs);
+  color: var(--ds-color-text-secondary);
+  margin-top: 2px;
+}
+
+.ds-drawer__counter {
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-text-xs);
+  font-weight: var(--ds-weight-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-color-amber);
+  background-color: var(--ds-color-amber-soft);
+  padding: var(--ds-space-xxs) var(--ds-space-xs);
+  border-radius: var(--ds-radius-xs);
+  flex-shrink: 0;
+}
+
+/* Catálogo de Assombrações */
+.ds-hauntings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--ds-space-sm);
+}
+
+.ds-haunting-card {
+  background-color: var(--ds-color-charcoal);
+  border-radius: var(--ds-radius-sm);
+  padding: var(--ds-space-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-sm);
+  box-shadow: inset 3px 0 0 var(--ds-color-secondary-gray);
+}
+
+.ds-haunting-card--unlocked {
+  box-shadow: inset 3px 0 0 var(--ds-color-amber);
+}
+
+.ds-haunting-card--locked {
+  background-color: var(--ds-color-panel-translucent);
+  opacity: 0.86;
+}
+
+.ds-haunting-card__top {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-sm);
+}
+
+.ds-haunting-card__glyph {
+  width: var(--ds-height-md);
+  height: var(--ds-height-md);
+  border-radius: var(--ds-radius-xs);
+  background-color: var(--ds-color-surface);
+  color: var(--ds-color-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ds-haunting-card--unlocked .ds-haunting-card__glyph {
+  background-color: var(--ds-color-amber-soft);
+  color: var(--ds-color-amber);
+}
+
+.ds-haunting-card__info {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ds-haunting-card__title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-space-xs);
+}
+
+.ds-haunting-card__name {
+  margin: 0;
+  font-size: var(--ds-text-sm);
+  font-weight: var(--ds-weight-semibold);
+  letter-spacing: var(--ds-tracking-wide);
+  text-transform: uppercase;
+  color: var(--ds-color-text-primary);
+}
+
+.ds-haunting-card--locked .ds-haunting-card__name {
+  color: var(--ds-color-text-secondary);
+}
+
+.ds-haunting-card__meta {
+  font-size: var(--ds-text-xs);
+  color: var(--ds-color-text-secondary);
+}
+
+/* Configurações */
+.ds-settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-sm);
+}
+
+.ds-setting-row {
+  background-color: var(--ds-color-charcoal);
+  border-radius: var(--ds-radius-sm);
+  padding: var(--ds-space-md);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-space-md);
+}
+
+.ds-setting-row__info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-xxs);
+  flex: 1;
+  min-width: 200px;
+}
+
+.ds-setting-row__title {
+  font-size: var(--ds-text-sm);
+  font-weight: var(--ds-weight-semibold);
+  letter-spacing: var(--ds-tracking-wide);
+  text-transform: uppercase;
+  color: var(--ds-color-text-primary);
+}
+
+.ds-setting-row__desc {
+  font-size: var(--ds-text-xs);
+  color: var(--ds-color-text-secondary);
+}
+
+.ds-setting-row__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-xs);
+}
+
+/* HUD de depuração e dica inferior */
+.ds-debug-hud {
+  position: fixed;
+  top: calc(var(--ds-space-sm) + env(safe-area-inset-top, 0px));
+  left: calc(var(--ds-space-sm) + env(safe-area-inset-left, 0px));
+  z-index: var(--ds-z-hud);
+  pointer-events: none;
+  background-color: var(--ds-color-hud-translucent);
+  color: var(--ds-color-text-primary);
+  border-radius: var(--ds-radius-xs);
+  padding: var(--ds-space-xs) var(--ds-space-sm);
+  min-width: 184px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--ds-text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.ds-debug-hud__row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--ds-space-md);
+}
+
+.ds-debug-hud__key {
+  color: var(--ds-color-text-secondary);
+  letter-spacing: var(--ds-tracking-wide);
+  text-transform: uppercase;
+}
+
+.ds-debug-hud__val {
+  font-family: var(--ds-font-mono);
+  font-weight: var(--ds-weight-semibold);
+  color: var(--ds-color-text-primary);
+}
+
+.ds-hint-bar {
+  position: fixed;
+  bottom: calc(var(--ds-space-sm) + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: var(--ds-z-hud);
+  pointer-events: none;
+  background-color: var(--ds-color-hud-translucent);
+  color: var(--ds-color-text-secondary);
+  border-radius: var(--ds-radius-xs);
+  padding: var(--ds-space-xxs) var(--ds-space-sm);
+  font-size: 11px;
+  letter-spacing: var(--ds-tracking-wide);
+  text-transform: uppercase;
+  white-space: nowrap;
+  max-width: calc(100vw - 32px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
