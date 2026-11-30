@@ -13,7 +13,7 @@ import {
   PlayerRig,
   type PlayerTelemetry,
 } from '@/features/player';
-import { WorldScene } from '@/features/world';
+import { Lighting, SkyDome, WorldScene } from '@/features/world';
 import { useGameStore } from '@/stores/gameStore';
 import {
   DebugHud,
@@ -117,12 +117,14 @@ export default function App() {
             }}
           >
             <StudioEnvironment />
+            <SkyDome />
+            <Lighting playerPosRef={playerPosRef} />
             <Suspense fallback={null}>
               <Physics
                 gravity={GAME_CONFIG.physics.gravity}
                 paused={!isWorldInteractive}
               >
-                <WorldScene playerPosRef={playerPosRef} />
+                <WorldScene />
                 <PlayerRig
                   playerPosRef={playerPosRef}
                   onTelemetry={handleTelemetry}

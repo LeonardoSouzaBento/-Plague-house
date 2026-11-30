@@ -3,6 +3,11 @@ import { type RefObject, useCallback, useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { GAME_CONFIG } from '@/config/game.config';
 
+const CAMERA_GROUND_BOUNDARY = new THREE.Box3(
+  new THREE.Vector3(-1e6, GAME_CONFIG.camera.minHeight, -1e6),
+  new THREE.Vector3(1e6, 1e6, 1e6)
+);
+
 export function useThirdPersonCamera(
   controlsRef: RefObject<EcctrlCameraControlsHandle | null>
 ) {
@@ -15,7 +20,13 @@ export function useThirdPersonCamera(
     if (!controls) return;
     const [px, py, pz] = GAME_CONFIG.camera.initialPosition;
     const [tx, ty, tz] = GAME_CONFIG.camera.initialTarget;
+    controls.setBoundary(CAMERA_GROUND_BOUNDARY);
+    controls.boundaryEnclosesCamera = true;
     controls.setLookAt(px, py, pz, tx, ty, tz, false);
+    return () => {
+      controls.setBoundary();
+      controls.boundaryEnclosesCamera = false;
+    };
   }, [controlsRef]);
 
   const follow = useCallback(

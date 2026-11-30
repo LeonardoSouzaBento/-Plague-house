@@ -135,6 +135,7 @@ export function PlayerRig({ playerPosRef, onTelemetry }: PlayerRigProps) {
         maxDistance={GAME_CONFIG.camera.maxDistance}
         minPolarAngle={GAME_CONFIG.camera.minPolarAngle}
         maxPolarAngle={GAME_CONFIG.camera.maxPolarAngle}
+        boundaryEnclosesCamera
         truckSpeed={0}
         smoothTime={GAME_CONFIG.camera.smoothTime}
       />

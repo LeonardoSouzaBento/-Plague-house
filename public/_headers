@@ -12,3 +12,8 @@
 /models/*.glb
   Content-Type: model/gltf-binary
   Cache-Control: public, max-age=86400
+
+/skies/*.hdr
+  Content-Type: image/vnd.radiance
+  Cache-Control: public, max-age=604800
+

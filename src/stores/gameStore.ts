@@ -8,6 +8,7 @@ export type GameSceneId =
   | 'settings';
 
 export type GraphicsQuality = 'balanced' | 'high';
+export type SkyPresetId = 'sunset' | 'dawn' | 'clearDay' | 'cloudyDay' | 'night';
 
 interface GameStoreState {
   activeScene: GameSceneId;
@@ -15,6 +16,7 @@ interface GameStoreState {
   showDebugHud: boolean;
   soundEnabled: boolean;
   graphicsQuality: GraphicsQuality;
+  skyPreset: SkyPresetId;
   unlockedHauntingIds: string[];
   setActiveScene: (scene: GameSceneId) => void;
   setDrawerOpen: (open: boolean) => void;
@@ -22,6 +24,7 @@ interface GameStoreState {
   setShowDebugHud: (visible: boolean) => void;
   setSoundEnabled: (enabled: boolean) => void;
   setGraphicsQuality: (quality: GraphicsQuality) => void;
+  setSkyPreset: (preset: SkyPresetId) => void;
   unlockHaunting: (id: string) => void;
 }
 
@@ -31,6 +34,7 @@ export const useGameStore = create<GameStoreState>((set) => ({
   showDebugHud: true,
   soundEnabled: true,
   graphicsQuality: 'balanced',
+  skyPreset: 'sunset',
   unlockedHauntingIds: ['sombra-do-limiar', 'lampejo-errante'],
 
   setActiveScene: (activeScene) =>
@@ -41,6 +45,7 @@ export const useGameStore = create<GameStoreState>((set) => ({
   setShowDebugHud: (showDebugHud) => set({ showDebugHud }),
   setSoundEnabled: (soundEnabled) => set({ soundEnabled }),
   setGraphicsQuality: (graphicsQuality) => set({ graphicsQuality }),
+  setSkyPreset: (skyPreset) => set({ skyPreset }),
   unlockHaunting: (id) =>
     set((state) =>
       state.unlockedHauntingIds.includes(id)

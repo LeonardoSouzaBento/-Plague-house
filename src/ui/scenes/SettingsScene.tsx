@@ -1,12 +1,18 @@
-import { type GraphicsQuality, useGameStore } from '@/stores/gameStore';
+import {
+  type GraphicsQuality,
+  type SkyPresetId,
+  useGameStore,
+} from '@/stores/gameStore';
 
 export function SettingsScene() {
   const showDebugHud = useGameStore((s) => s.showDebugHud);
   const soundEnabled = useGameStore((s) => s.soundEnabled);
   const graphicsQuality = useGameStore((s) => s.graphicsQuality);
+  const skyPreset = useGameStore((s) => s.skyPreset);
   const setShowDebugHud = useGameStore((s) => s.setShowDebugHud);
   const setSoundEnabled = useGameStore((s) => s.setSoundEnabled);
   const setGraphicsQuality = useGameStore((s) => s.setGraphicsQuality);
+  const setSkyPreset = useGameStore((s) => s.setSkyPreset);
   const setActiveScene = useGameStore((s) => s.setActiveScene);
 
   return (
@@ -39,7 +45,7 @@ export function SettingsScene() {
             <div className="ds-setting-row__info">
               <div className="ds-setting-row__title">HUD de depuração</div>
               <div className="ds-setting-row__desc">
-                Exibe FPS, velocidade, estado e contato com o chão
+                Exibe o botão expansível com FPS, velocidade e estado
               </div>
             </div>
             <button
@@ -106,6 +112,42 @@ export function SettingsScene() {
                     aria-pressed={active}
                     onClick={() => setGraphicsQuality(option.id)}
                     className={`ds-btn ds-btn--secondary ds-btn--md${
+                      active ? ' is-selected' : ''
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="ds-setting-row">
+            <div className="ds-setting-row__info">
+              <div className="ds-setting-row__title">Céu e iluminação</div>
+              <div className="ds-setting-row__desc">
+                Alternância exclusivamente manual do skybox e iluminação ambiental
+              </div>
+            </div>
+
+            <div className="ds-setting-row__choices">
+              {(
+                [
+                  { id: 'sunset', label: 'Pôr do sol' },
+                  { id: 'dawn', label: 'Amanhecer' },
+                  { id: 'clearDay', label: 'Dia claro' },
+                  { id: 'cloudyDay', label: 'Dia nublado' },
+                  { id: 'night', label: 'Noite' },
+                ] as { id: SkyPresetId; label: string }[]
+              ).map((option) => {
+                const active = skyPreset === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setSkyPreset(option.id)}
+                    className={`ds-btn ds-btn--secondary ds-btn--sm${
                       active ? ' is-selected' : ''
                     }`}
                   >

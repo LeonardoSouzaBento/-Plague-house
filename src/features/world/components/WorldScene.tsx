@@ -1,20 +1,8 @@
-import type { RefObject } from 'react';
-import * as THREE from 'three';
 import { Ground } from './Ground';
-import { Lighting } from './Lighting';
-
-interface WorldSceneProps {
-  playerPosRef: RefObject<THREE.Vector3>;
-}
 
 /**
- * Ponto de agregação de ambiente, terreno e futuros props/cenários do mundo.
+ * Terreno físico e geometria estática do mundo dentro do contexto Rapier.
  */
-export function WorldScene({ playerPosRef }: WorldSceneProps) {
-  return (
-    <>
-      <Lighting playerPosRef={playerPosRef} />
-      <Ground />
-    </>
-  );
+export function WorldScene() {
+  return <Ground />;
 }

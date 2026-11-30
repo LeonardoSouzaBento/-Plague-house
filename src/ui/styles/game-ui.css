@@ -302,13 +302,49 @@
   background-color: var(--ds-color-hud-translucent);
   color: var(--ds-color-text-primary);
   border-radius: var(--ds-radius-xs);
-  padding: var(--ds-space-xs) var(--ds-space-sm);
+  display: flex;
+  flex-direction: column;
+  font-size: var(--ds-text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.ds-debug-hud__toggle {
+  pointer-events: auto;
+  min-height: var(--ds-height-sm);
+  padding: 0 var(--ds-space-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-space-sm);
+  color: var(--ds-color-text-secondary);
+  font-size: var(--ds-text-xs);
+  font-weight: var(--ds-weight-semibold);
+  letter-spacing: var(--ds-tracking-wide);
+  text-transform: uppercase;
+  cursor: pointer;
+  touch-action: manipulation;
+  border-radius: var(--ds-radius-xs);
+  transition: color var(--ds-transition-fast), background-color var(--ds-transition-fast);
+}
+
+@media (hover: hover) {
+  .ds-debug-hud__toggle:hover {
+    color: var(--ds-color-amber);
+    background-color: var(--ds-color-subtle-highlight);
+  }
+}
+
+.ds-debug-hud__toggle:focus-visible {
+  outline: 2px solid var(--ds-color-amber);
+  outline-offset: 2px;
+}
+
+.ds-debug-hud__body {
   min-width: 184px;
+  padding: 0 var(--ds-space-sm) var(--ds-space-xs);
   display: flex;
   flex-direction: column;
   gap: 2px;
-  font-size: var(--ds-text-xs);
-  font-variant-numeric: tabular-nums;
 }
 
 .ds-debug-hud__row {
