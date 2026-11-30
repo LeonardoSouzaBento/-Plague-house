@@ -64,12 +64,12 @@ export function Lighting({ playerPosRef }: LightingProps) {
     const sun = sunRef.current;
     const pos = playerPosRef.current;
     if (sun && pos) {
-      sunTarget.position.set(pos.x, 0, pos.z);
+      sunTarget.position.set(pos.x, pos.y, pos.z);
       sunTarget.updateMatrixWorld();
 
       sun.position.set(
         pos.x + _currDir.x * SUN_ORBIT_DISTANCE,
-        Math.max(_currDir.y * SUN_ORBIT_DISTANCE, 4),
+        pos.y + Math.max(_currDir.y * SUN_ORBIT_DISTANCE, 4),
         pos.z + _currDir.z * SUN_ORBIT_DISTANCE
       );
       _targetDirColor.set(preset.directionalColor);

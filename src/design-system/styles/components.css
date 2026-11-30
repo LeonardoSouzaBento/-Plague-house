@@ -127,6 +127,7 @@
 
 .ds-btn--icon.ds-btn--round {
   border-radius: var(--ds-radius-round);
+  padding: 0;
 }
 
 @media (hover: hover) {
@@ -905,6 +906,7 @@
   height: var(--ds-mobile-action-size);
   min-width: var(--ds-height-md);
   min-height: var(--ds-height-md);
+  padding: 0;
   border-radius: var(--ds-radius-round);
   background-color: var(--ds-color-hud-translucent);
   color: var(--ds-color-text-primary);

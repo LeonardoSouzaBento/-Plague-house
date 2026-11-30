@@ -2,8 +2,10 @@ import type { EcctrlCameraControlsHandle } from 'ecctrl/camera';
 import { type RefObject, useCallback, useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { GAME_CONFIG } from '@/config/game.config';
+import { getTerrainHeight } from '@/features/world';
 
-const CAMERA_GROUND_BOUNDARY = new THREE.Box3(
+const _camPos = new THREE.Vector3();
+const _dynamicBoundary = new THREE.Box3(
   new THREE.Vector3(-1e6, GAME_CONFIG.camera.minHeight, -1e6),
   new THREE.Vector3(1e6, 1e6, 1e6)
 );
@@ -20,7 +22,9 @@ export function useThirdPersonCamera(
     if (!controls) return;
     const [px, py, pz] = GAME_CONFIG.camera.initialPosition;
     const [tx, ty, tz] = GAME_CONFIG.camera.initialTarget;
-    controls.setBoundary(CAMERA_GROUND_BOUNDARY);
+    _dynamicBoundary.min.y =
+      getTerrainHeight(px, pz) + GAME_CONFIG.camera.minHeight;
+    controls.setBoundary(_dynamicBoundary);
     controls.boundaryEnclosesCamera = true;
     controls.setLookAt(px, py, pz, tx, ty, tz, false);
     return () => {
@@ -33,6 +37,14 @@ export function useThirdPersonCamera(
     (playerPosition: THREE.Vector3, delta: number) => {
       const controls = controlsRef.current;
       if (!controls) return;
+
+      controls.getPosition(_camPos);
+      const minCamY =
+        getTerrainHeight(_camPos.x, _camPos.z) + GAME_CONFIG.camera.minHeight;
+      if (Math.abs(_dynamicBoundary.min.y - minCamY) > 0.02) {
+        _dynamicBoundary.min.y = minCamY;
+        controls.setBoundary(_dynamicBoundary);
+      }
 
       const dampFactor =
         1 - Math.exp(-GAME_CONFIG.camera.targetDamping * delta);

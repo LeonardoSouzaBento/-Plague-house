@@ -28,7 +28,7 @@ export interface SkyPresetConfig {
   readonly environmentIntensity: number;
 }
 
-export const SKY_SPHERE_RADIUS = 190;
+export const SKY_SPHERE_RADIUS = 380;
 
 export const SKY_PRESETS: Record<SkyPresetId, SkyPresetConfig> = Object.freeze({
   sunset: Object.freeze({

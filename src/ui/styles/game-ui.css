@@ -292,7 +292,7 @@
   gap: var(--ds-space-xs);
 }
 
-/* HUD de depuração e dica inferior */
+/* HUD de depuração */
 .ds-debug-hud {
   position: fixed;
   top: calc(var(--ds-space-sm) + env(safe-area-inset-top, 0px));
@@ -363,24 +363,4 @@
   font-family: var(--ds-font-mono);
   font-weight: var(--ds-weight-semibold);
   color: var(--ds-color-text-primary);
-}
-
-.ds-hint-bar {
-  position: fixed;
-  bottom: calc(var(--ds-space-sm) + env(safe-area-inset-bottom, 0px));
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: var(--ds-z-hud);
-  pointer-events: none;
-  background-color: var(--ds-color-hud-translucent);
-  color: var(--ds-color-text-secondary);
-  border-radius: var(--ds-radius-xs);
-  padding: var(--ds-space-xxs) var(--ds-space-sm);
-  font-size: 11px;
-  letter-spacing: var(--ds-tracking-wide);
-  text-transform: uppercase;
-  white-space: nowrap;
-  max-width: calc(100vw - 32px);
-  overflow: hidden;
-  text-overflow: ellipsis;
 }

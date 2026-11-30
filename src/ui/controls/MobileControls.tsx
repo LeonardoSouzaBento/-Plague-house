@@ -30,7 +30,7 @@ export function MobileControls() {
         id={VIRTUAL_BUTTON_IDS.RUN}
         label="CORRER"
         buttonWrapperStyle={{
-          bottom: '112px',
+          bottom: '28px',
           right: '28px',
           width: '68px',
           height: '68px',
@@ -52,7 +52,7 @@ export function MobileControls() {
         id={VIRTUAL_BUTTON_IDS.JUMP}
         label="PULAR"
         buttonWrapperStyle={{
-          bottom: '28px',
+          bottom: '112px',
           right: '28px',
           width: '76px',
           height: '76px',

@@ -18,6 +18,7 @@ import * as THREE from 'three';
 import { type ControlKey, VIRTUAL_BUTTON_IDS } from '@/config/controls.config';
 import { GAME_CONFIG } from '@/config/game.config';
 import { useThirdPersonCamera } from '@/features/camera';
+import { getTerrainHeight } from '@/features/world';
 import {
   ANIMATION_STATE_LABELS,
   PLAYER_CONFIG,
@@ -97,16 +98,17 @@ export function PlayerRig({ playerPosRef, onTelemetry }: PlayerRigProps) {
     const fellOut = pos.y < GAME_CONFIG.world.minSafeY;
 
     if (fellOut) {
-      const [sx, sy, sz] = PLAYER_CONFIG.spawnPosition;
+      const [sx, , sz] = PLAYER_CONFIG.spawnPosition;
+      const safeY = getTerrainHeight(sx, sz) + 1.2;
       _safeTranslation.x = sx;
-      _safeTranslation.y = sy;
+      _safeTranslation.y = safeY;
       _safeTranslation.z = sz;
       _safeLinvel.x = 0;
       _safeLinvel.y = 0;
       _safeLinvel.z = 0;
       handle.body.setTranslation(_safeTranslation, true);
       handle.body.setLinvel(_safeLinvel, true);
-      pos.set(sx, sy, sz);
+      pos.set(sx, safeY, sz);
     } else if (outOfX || outOfZ) {
       const clampedX = outOfX
         ? Math.sign(pos.x) * SAFE_CLAMP_LIMIT
@@ -167,6 +169,9 @@ export function PlayerRig({ playerPosRef, onTelemetry }: PlayerRigProps) {
         capsuleHalfHeight={PLAYER_CONFIG.capsuleHalfHeight}
         capsuleRadius={PLAYER_CONFIG.capsuleRadius}
         floatHeight={PLAYER_CONFIG.floatHeight}
+        rayLength={PLAYER_CONFIG.capsuleRadius + 1.2}
+        rayHitForgiveness={0.35}
+        slopeMaxAngle={Math.PI / 3}
         maxWalkVel={PLAYER_CONFIG.maxWalkVel}
         maxRunVel={PLAYER_CONFIG.maxRunVel}
         jumpVel={PLAYER_CONFIG.jumpVel}

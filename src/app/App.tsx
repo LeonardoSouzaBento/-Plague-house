@@ -76,12 +76,6 @@ export default function App() {
         {activeScene === 'world' && <DebugHud refs={hudRefs} />}
         {isWorldInteractive && <MobileControls />}
 
-        {isWorldInteractive && (
-          <div className="ds-scope ds-hint-bar">
-            Joystick: Mover · Arrastar tela: Câmera · Botões: Correr / Pular
-          </div>
-        )}
-
         {activeScene === 'hauntings' && <HauntingsScene />}
         {activeScene === 'missions' && (
           <SimplePlaceholderScene

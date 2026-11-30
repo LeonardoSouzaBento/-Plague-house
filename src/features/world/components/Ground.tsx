@@ -3,16 +3,23 @@ import { CuboidCollider, RigidBody } from '@react-three/rapier';
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { GAME_CONFIG } from '@/config/game.config';
+import {
+  createTerrainTextures,
+  getTerrainHeight,
+  writeTerrainVertexColor,
+} from '../utils/terrain';
+
+const NORMAL_SCALE = new THREE.Vector2(0.85, 0.85);
+const _vertexColor = new THREE.Color();
 
 export function Ground() {
   const { gl } = useThree();
   const {
     groundSize,
-    groundThickness,
+    terrainSegments,
     boundaryInset,
     boundaryWallThickness,
     boundaryWallHeight,
-    gridDivisions,
   } = GAME_CONFIG.world;
 
   const innerHalfExtent = groundSize / 2 - boundaryInset;
@@ -20,56 +27,80 @@ export function Ground() {
   const wallHalfHeight = boundaryWallHeight / 2;
   const wallSpanHalf = groundSize / 2 + boundaryWallThickness;
   const wallCenterOffset = innerHalfExtent + wallHalfThickness;
-  const wallCenterY = wallHalfHeight - groundThickness;
+  const wallCenterY = 0;
 
-  const groundTexture = useMemo(() => {
-    const size = 512;
-    const canvas = document.createElement('canvas');
-    canvas.width = size;
-    canvas.height = size;
-    const ctx = canvas.getContext('2d')!;
+  const terrainGeometry = useMemo(() => {
+    const geometry = new THREE.PlaneGeometry(
+      groundSize,
+      groundSize,
+      terrainSegments,
+      terrainSegments
+    );
+    geometry.rotateX(-Math.PI / 2);
 
-    ctx.fillStyle = '#dde3ea';
-    ctx.fillRect(0, 0, size, size);
+    const posAttr = geometry.attributes.position as THREE.BufferAttribute;
+    const vertexCount = posAttr.count;
 
-    ctx.fillStyle = 'rgba(148, 163, 184, 0.14)';
-    for (let i = 0; i < 900; i += 1) {
-      const x = (i * 73) % size;
-      const y = (i * 137) % size;
-      const r = (i % 3) + 1;
-      ctx.fillRect(x, y, r, r);
+    for (let i = 0; i < vertexCount; i += 1) {
+      const x = posAttr.getX(i);
+      const z = posAttr.getZ(i);
+      posAttr.setY(i, getTerrainHeight(x, z));
     }
 
-    ctx.strokeStyle = 'rgba(100, 116, 139, 0.18)';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(1, 1, size - 2, size - 2);
+    posAttr.needsUpdate = true;
+    geometry.computeVertexNormals();
 
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(groundSize / 2, groundSize / 2);
-    tex.anisotropy = Math.min(gl.capabilities.getMaxAnisotropy(), 8);
-    tex.needsUpdate = true;
-    return tex;
+    const normalAttr = geometry.attributes.normal as THREE.BufferAttribute;
+    const colors = new Float32Array(vertexCount * 3);
+
+    for (let i = 0; i < vertexCount; i += 1) {
+      const x = posAttr.getX(i);
+      const y = posAttr.getY(i);
+      const z = posAttr.getZ(i);
+      const slope = 1 - normalAttr.getY(i);
+
+      writeTerrainVertexColor(x, z, y, slope, _vertexColor);
+      colors[i * 3] = _vertexColor.r;
+      colors[i * 3 + 1] = _vertexColor.g;
+      colors[i * 3 + 2] = _vertexColor.b;
+    }
+
+    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geometry.computeBoundingBox();
+    geometry.computeBoundingSphere();
+    return geometry;
+  }, [groundSize, terrainSegments]);
+
+  const textures = useMemo(() => {
+    return createTerrainTextures(groundSize, gl.capabilities.getMaxAnisotropy());
   }, [gl, groundSize]);
 
   useEffect(() => {
     return () => {
-      groundTexture.dispose();
+      terrainGeometry.dispose();
     };
-  }, [groundTexture]);
+  }, [terrainGeometry]);
+
+  useEffect(() => {
+    return () => {
+      textures.colorMap.dispose();
+      textures.normalMap.dispose();
+      textures.roughnessMap.dispose();
+    };
+  }, [textures]);
 
   return (
     <group>
-      <RigidBody type="fixed" colliders="cuboid" friction={0.8}>
-        <mesh position={[0, -groundThickness / 2, 0]} receiveShadow>
-          <boxGeometry args={[groundSize, groundThickness, groundSize]} />
+      <RigidBody type="fixed" colliders="trimesh" friction={0.85}>
+        <mesh geometry={terrainGeometry} receiveShadow>
           <meshStandardMaterial
-            map={groundTexture}
-            color="#ffffff"
-            roughness={0.92}
+            map={textures.colorMap}
+            normalMap={textures.normalMap}
+            normalScale={NORMAL_SCALE}
+            roughnessMap={textures.roughnessMap}
+            roughness={1}
             metalness={0.02}
+            vertexColors
           />
         </mesh>
       </RigidBody>
@@ -93,11 +124,6 @@ export function Ground() {
           position={[-wallCenterOffset, wallCenterY, 0]}
         />
       </RigidBody>
-
-      <gridHelper
-        args={[groundSize, gridDivisions, '#7c8ea3', '#aab6c4']}
-        position={[0, 0.002, 0]}
-      />
     </group>
   );
 }

@@ -9,16 +9,15 @@
   box-sizing: border-box;
 }
 
-.ds-scope button,
-.ds-scope input,
-.ds-scope select {
+:where(.ds-scope button, .ds-scope input, .ds-scope select) {
   font: inherit;
   color: inherit;
   margin: 0;
 }
 
-.ds-scope button {
+:where(.ds-scope button, button) {
   background: none;
   border: 0;
-  padding: 0;
+  padding-block: 0;
+  padding-inline: var(--ds-space-xs, 8px);
 }
